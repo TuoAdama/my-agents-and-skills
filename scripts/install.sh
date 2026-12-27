@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Copie les skills produit de ce dépôt vers une destination choisie.
+# Copie les skills de ce dépôt (toutes catégories par défaut) vers une destination choisie.
 #
 # Usage :
-#   scripts/install.sh <destination> [--dry-run] [--force]
+#   scripts/install.sh <destination> [--category <nom>] [--dry-run] [--force]
 #
 # Destinations :
-#   hermes           -> ~/.hermes/skills/product
-#   agents           -> ~/.agents/skills
-#   /chemin/explicite -> ce chemin (créé si besoin)
+#   hermes            -> ~/.hermes/skills/<catégorie>/<skill>
+#                        (structure par catégorie attendue par Hermes ;
+#                         avant, seule la catégorie product était copiée
+#                         dans ~/.hermes/skills/product)
+#   agents            -> ~/.agents/skills/<skill>
+#                        (à plat, format attendu par les outils type .agents/skills)
+#   /chemin/explicite -> /chemin/explicite/<catégorie>/<skill>
 #
 # Options :
-#   --dry-run   montre ce qui serait fait, sans rien écrire
-#   --force     écrase un skill existant différent (sinon : signalé et passé)
+#   --category <nom>  n'installe que cette catégorie (par exemple security)
+#   --dry-run         montre ce qui serait fait, sans rien écrire
+#   --force           écrase un skill existant différent (sinon : signalé et passé)
 #
 # Un skill déjà présent et identique est passé sans bruit d'erreur.
 # Un skill présent mais différent n'est jamais écrasé silencieusement.
@@ -19,32 +24,42 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage : $0 <hermes|agents|/chemin/destination> [--dry-run] [--force]" >&2
+    echo "Usage : $0 <hermes|agents|/chemin/destination> [--category <nom>] [--dry-run] [--force]" >&2
     exit 2
 }
 
 DEST_ARG=""
+CATEGORY=""
 DRY_RUN=0
 FORCE=0
-for arg in "$@"; do
-    case "$arg" in
+while [ "$#" -gt 0 ]; do
+    case "$1" in
         --dry-run) DRY_RUN=1 ;;
         --force)   FORCE=1 ;;
-        -*)        echo "Option inconnue : $arg" >&2; usage ;;
+        --category)
+            shift
+            [ "$#" -gt 0 ] || { echo "Option --category sans valeur." >&2; usage; }
+            CATEGORY="$1"
+            ;;
+        --category=*) CATEGORY="${1#--category=}" ;;
+        -*)        echo "Option inconnue : $1" >&2; usage ;;
         *)
             if [ -n "$DEST_ARG" ]; then
-                echo "Destination en trop : $arg" >&2; usage
+                echo "Destination en trop : $1" >&2; usage
             fi
-            DEST_ARG="$arg"
+            DEST_ARG="$1"
             ;;
     esac
+    shift
 done
 [ -n "$DEST_ARG" ] || usage
 
+# FLAT=1 : skills copiés à plat (destination agents).
+# FLAT=0 : skills copiés sous <destination>/<catégorie>/<skill>.
 case "$DEST_ARG" in
-    hermes) DEST="$HOME/.hermes/skills/product" ;;
-    agents) DEST="$HOME/.agents/skills" ;;
-    *)      DEST="$DEST_ARG" ;;
+    hermes) DEST="$HOME/.hermes/skills"; FLAT=0 ;;
+    agents) DEST="$HOME/.agents/skills"; FLAT=1 ;;
+    *)      DEST="$DEST_ARG";            FLAT=0 ;;
 esac
 
 # Garde-fous : ne jamais installer à la racine ou directement dans $HOME.
@@ -56,59 +71,86 @@ case "$DEST" in
 esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_DIR="$SCRIPT_DIR/../skills/product"
+SRC_DIR="$SCRIPT_DIR/../skills"
 if [ ! -d "$SRC_DIR" ]; then
     echo "Source introuvable : $SRC_DIR" >&2
     exit 1
 fi
 
+# Catégories disponibles, puis sélection éventuelle.
+available=""
+for cat_path in "$SRC_DIR"/*/; do
+    [ -d "$cat_path" ] || continue
+    available="$available $(basename "$cat_path")"
+done
+if [ -z "$available" ]; then
+    echo "Aucune catégorie de skills trouvée dans $SRC_DIR" >&2
+    exit 1
+fi
+
+if [ -n "$CATEGORY" ]; then
+    if [ ! -d "$SRC_DIR/$CATEGORY" ]; then
+        echo "Catégorie inconnue : '$CATEGORY'. Catégories disponibles :$available" >&2
+        exit 2
+    fi
+    categories="$CATEGORY"
+else
+    categories="$available"
+fi
+
 echo "Source      : $SRC_DIR"
 echo "Destination : $DEST"
+echo "Catégories  :$categories"
 [ "$DRY_RUN" -eq 1 ] && echo "Mode        : dry-run (aucune écriture)"
 echo
-
-if [ "$DRY_RUN" -eq 0 ]; then
-    mkdir -p "$DEST"
-fi
 
 installed=0
 skipped_identical=0
 skipped_different=0
 
-for skill_path in "$SRC_DIR"/*/; do
-    [ -d "$skill_path" ] || continue
-    name="$(basename "$skill_path")"
-    target="$DEST/$name"
-
-    if [ -e "$target" ]; then
-        if diff -rq "$skill_path" "$target" >/dev/null 2>&1; then
-            echo "identique, passé : $name"
-            skipped_identical=$((skipped_identical + 1))
-            continue
-        fi
-        if [ "$FORCE" -eq 0 ]; then
-            echo "DIFFÉRENT, passé (relancer avec --force pour écraser) : $name"
-            skipped_different=$((skipped_different + 1))
-            continue
-        fi
-        if [ "$DRY_RUN" -eq 1 ]; then
-            echo "[dry-run] écraserait (différent, --force) : $name -> $target"
+for category in $categories; do
+    for skill_path in "$SRC_DIR/$category"/*/; do
+        [ -d "$skill_path" ] || continue
+        name="$(basename "$skill_path")"
+        label="$category/$name"
+        if [ "$FLAT" -eq 1 ]; then
+            target="$DEST/$name"
         else
-            rm -rf "$target"
+            target="$DEST/$category/$name"
+        fi
+
+        if [ -e "$target" ]; then
+            if diff -rq "$skill_path" "$target" >/dev/null 2>&1; then
+                echo "identique, passé : $label"
+                skipped_identical=$((skipped_identical + 1))
+                continue
+            fi
+            if [ "$FORCE" -eq 0 ]; then
+                echo "DIFFÉRENT, passé (relancer avec --force pour écraser) : $label"
+                skipped_different=$((skipped_different + 1))
+                continue
+            fi
+            if [ "$DRY_RUN" -eq 1 ]; then
+                echo "[dry-run] écraserait (différent, --force) : $label -> $target"
+            else
+                rm -rf "$target"
+                mkdir -p "$(dirname "$target")"
+                cp -R "$skill_path" "$target"
+                echo "écrasé (--force) : $label -> $target"
+            fi
+            installed=$((installed + 1))
+            continue
+        fi
+
+        if [ "$DRY_RUN" -eq 1 ]; then
+            echo "[dry-run] copierait : $label -> $target"
+        else
+            mkdir -p "$(dirname "$target")"
             cp -R "$skill_path" "$target"
-            echo "écrasé (--force) : $name -> $target"
+            echo "copié : $label -> $target"
         fi
         installed=$((installed + 1))
-        continue
-    fi
-
-    if [ "$DRY_RUN" -eq 1 ]; then
-        echo "[dry-run] copierait : $name -> $target"
-    else
-        cp -R "$skill_path" "$target"
-        echo "copié : $name -> $target"
-    fi
-    installed=$((installed + 1))
+    done
 done
 
 echo

@@ -17,17 +17,24 @@ my-agents-and-skills/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # licence MIT
 ├── skills/
-│   └── product/               # catégorie « produit »
-│       ├── product-audit/SKILL.md
-│       ├── ux-review/SKILL.md
-│       ├── growth-strategy/SKILL.md
-│       ├── competitor-analysis/SKILL.md
-│       ├── feature-prioritization/SKILL.md
-│       ├── prd-generator/SKILL.md
-│       ├── roadmap-management/SKILL.md
-│       ├── analytics-review/SKILL.md
-│       ├── release-review/SKILL.md
-│       └── product-memory/SKILL.md
+│   ├── product/               # catégorie « produit »
+│   │   ├── product-audit/SKILL.md
+│   │   ├── ux-review/SKILL.md
+│   │   ├── growth-strategy/SKILL.md
+│   │   ├── competitor-analysis/SKILL.md
+│   │   ├── feature-prioritization/SKILL.md
+│   │   ├── prd-generator/SKILL.md
+│   │   ├── roadmap-management/SKILL.md
+│   │   ├── analytics-review/SKILL.md
+│   │   ├── release-review/SKILL.md
+│   │   └── product-memory/SKILL.md
+│   └── security/              # catégorie « sécurité »
+│       ├── security-audit/SKILL.md
+│       ├── secure-code-review/SKILL.md
+│       ├── dependency-audit/SKILL.md
+│       ├── secrets-management/SKILL.md
+│       ├── server-hardening/SKILL.md
+│       └── privacy-review/SKILL.md
 ├── agents/
 │   └── README.md              # structure prévue des agents (aucun agent pour l'instant)
 ├── templates/
@@ -40,7 +47,7 @@ my-agents-and-skills/
     └── install.sh             # copie les skills vers une destination
 ```
 
-Les skills sont rangés par catégorie (`skills/<catégorie>/<nom>/SKILL.md`). Pour l'instant, une seule catégorie : `product`. D'autres catégories (par exemple `dev`, `content`) pourront s'ajouter sur le même modèle.
+Les skills sont rangés par catégorie (`skills/<catégorie>/<nom>/SKILL.md`). Deux catégories pour l'instant : `product` et `security`. D'autres catégories (par exemple `dev`, `content`) pourront s'ajouter sur le même modèle.
 
 ## Skills produit
 
@@ -59,11 +66,24 @@ Les skills sont rangés par catégorie (`skills/<catégorie>/<nom>/SKILL.md`). P
 
 Chaque `SKILL.md` suit le format agentskills.io : un frontmatter YAML (`name`, `description`, `version`, `metadata.hermes.category` et `tags`), puis un corps en français — quand l'utiliser, entrées à rassembler, méthode pas à pas, format de sortie avec gabarit, garde-fous et checklist qualité.
 
+## Skills sécurité
+
+Travail défensif uniquement, sur des systèmes que l'on possède ou pour lesquels on a une autorisation explicite, en lecture seule par défaut : ces skills constatent et recommandent, ils ne remplacent ni un test d'intrusion professionnel, ni un avis juridique.
+
+| Skill | Fonction |
+|---|---|
+| [`security-audit`](skills/security/security-audit/SKILL.md) | Auditer la sécurité d'une application en production |
+| [`secure-code-review`](skills/security/secure-code-review/SKILL.md) | Relire un diff/PR sous l'angle sécurité |
+| [`dependency-audit`](skills/security/dependency-audit/SKILL.md) | Dépendances vulnérables/obsolètes : vérifier et planifier les mises à jour |
+| [`secrets-management`](skills/security/secrets-management/SKILL.md) | Secrets exposés et gestion : détecter, révoquer, rotater, prévenir |
+| [`server-hardening`](skills/security/server-hardening/SKILL.md) | Durcir un serveur/VPS et ses conteneurs |
+| [`privacy-review`](skills/security/privacy-review/SKILL.md) | Données personnelles et vie privée |
+
 ## Réutiliser dans une application
 
 Aucun outil n'est imposé. Trois façons de brancher les skills dans une application, à choisir selon le contexte :
 
-1. **Copie** — copier le dossier du skill (ou toute la catégorie) dans le dépôt de l'application, par exemple sous `.agents/skills/` ou `skills/`. Simple et autonome ; en contrepartie, les mises à jour faites ici doivent être recopiées. Le script `bash scripts/install.sh` automatise la copie sans écraser silencieusement un skill existant différent.
+1. **Copie** — copier le dossier du skill (ou toute la catégorie) dans le dépôt de l'application, par exemple sous `.agents/skills/` ou `skills/`. Simple et autonome ; en contrepartie, les mises à jour faites ici doivent être recopiées. Le script `bash scripts/install.sh` automatise la copie (toutes les catégories par défaut, ou une seule avec `--category <nom>`) sans écraser silencieusement un skill existant différent.
 2. **Lien symbolique (symlink)** — sur une même machine, lier le dossier de skills de l'application vers le clone local de ce dépôt. Les mises à jour sont immédiates partout ; en contrepartie, le lien ne voyage pas avec le dépôt de l'application (CI, autre machine…).
 3. **Sous-module Git** — ajouter ce dépôt comme sous-module de l'application. La version des skills est épinglée et voyage avec l'application ; en contrepartie, la mise à jour demande un commit explicite dans l'application.
 
@@ -88,9 +108,9 @@ skills:
     - /chemin/vers/my-agents-and-skills/skills
 ```
 
-Hermes découvre alors chaque skill (`skills/product/<nom>/SKILL.md`), avec sa catégorie et ses tags issus de `metadata.hermes`. Aucune copie n'est nécessaire : mettre à jour le clone met à jour les skills vus par Hermes.
+Hermes découvre alors chaque skill (`skills/<catégorie>/<nom>/SKILL.md`), avec sa catégorie et ses tags issus de `metadata.hermes`. Aucune copie n'est nécessaire : mettre à jour le clone met à jour les skills vus par Hermes.
 
-Alternative : copier les skills dans le dossier de skills de Hermes avec `bash scripts/install.sh hermes` (destination `~/.hermes/skills/product`). Utile si on ne veut pas dépendre du chemin du clone ; en contrepartie, il faut relancer l'installation après chaque mise à jour.
+Alternative : copier les skills dans le dossier de skills de Hermes avec `bash scripts/install.sh hermes` (destination `~/.hermes/skills/<catégorie>/<skill>`, toutes les catégories par défaut ; `--category security` pour n'installer que la sécurité). Utile si on ne veut pas dépendre du chemin du clone ; en contrepartie, il faut relancer l'installation après chaque mise à jour.
 
 ## Ajouter un skill ou un agent
 
@@ -100,7 +120,7 @@ Alternative : copier les skills dans le dossier de skills de Hermes avec `bash s
 2. Remplir le frontmatter : `description` précise disant quoi faire **et** quand l'utiliser, avec les mots-déclencheurs ; `version: 1.0.0` ; catégorie et tags Hermes.
 3. Rédiger le corps en français, autonome : quand l'utiliser / ne pas l'utiliser, entrées, méthode, format de sortie avec gabarit, garde-fous, checklist. Répéter brièvement les conventions communes plutôt que renvoyer à un fichier externe.
 4. Lancer `python3 scripts/validate.py` et corriger jusqu'à succès.
-5. Ajouter le skill au tableau de ce README.
+5. Ajouter le skill au tableau de sa catégorie dans ce README (créer la section si c'est une nouvelle catégorie).
 
 **Un agent :** suivre le format décrit dans [`agents/README.md`](agents/README.md) et le gabarit [`templates/agent.md`](templates/agent.md) : rôle, skills utilisés, entrées/sorties, limites d'autonomie.
 
@@ -120,14 +140,15 @@ Alternative : copier les skills dans le dossier de skills de Hermes avec `bash s
 # Vérifier la structure de tous les skills
 python3 scripts/validate.py
 
-# Voir ce qui serait copié, sans rien écrire
+# Voir ce qui serait copié, sans rien écrire (toutes les catégories)
 bash scripts/install.sh hermes --dry-run
 bash scripts/install.sh agents --dry-run
 bash scripts/install.sh /chemin/destination --dry-run
 
 # Copier réellement (n'écrase pas un skill existant différent sans --force)
 bash scripts/install.sh hermes
+bash scripts/install.sh hermes --category security
 bash scripts/install.sh ~/.agents/skills --force
 ```
 
-Destinations reconnues par `install.sh` : `hermes` → `~/.hermes/skills/product`, `agents` → `~/.agents/skills`, ou tout chemin explicite.
+Destinations reconnues par `install.sh` : `hermes` → `~/.hermes/skills/<catégorie>/<skill>` (structure par catégorie attendue par Hermes), `agents` → `~/.agents/skills/<skill>` (à plat), ou tout chemin explicite → `<chemin>/<catégorie>/<skill>`. Par défaut toutes les catégories sont installées ; `--category <nom>` n'en installe qu'une.

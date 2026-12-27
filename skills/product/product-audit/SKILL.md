@@ -1,7 +1,7 @@
 ---
 name: product-audit
 description: "Auditer une application en production : valeur, parcours clés, fiabilité perçue, performance, confiance et monétisation. À utiliser quand on demande un audit produit, un état des lieux, un bilan d'une app en prod, « qu'est-ce qui ne va pas / quoi améliorer en priorité » (product audit, health check)."
-version: 1.0.0
+version: 1.0.1
 metadata:
   hermes:
     category: product
@@ -24,7 +24,7 @@ Produire un état des lieux factuel et priorisé d'une application en production
 - L'application n'existe pas encore : utiliser `prd-generator` ou `competitor-analysis`.
 - La question porte sur un seul écran ou un seul parcours : `ux-review` sera plus précis.
 - On veut uniquement lire des chiffres : `analytics-review`. On veut juger un déploiement précis : `release-review`.
-- Un audit de sécurité ou de conformité réglementaire est demandé : ce skill ne remplace pas un audit spécialisé ; signaler les signaux visibles et recommander l'expertise adaptée.
+- Un audit de sécurité est demandé : utiliser `security-audit` (et `dependency-audit`, `secrets-management` ou `server-hardening` selon le volet). Pour la conformité données personnelles : `privacy-review`. Signaler ici les signaux visibles sans les traiter.
 
 ## Entrées à rassembler
 
