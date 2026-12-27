@@ -1,0 +1,29 @@
+# Système
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Fichiers temporaires
+*.tmp
+*.temp
+*.log
+*.bak
+/tmp/
+
+# Python (scripts/validate.py)
+__pycache__/
+*.pyc
+
+# Secrets — ne doivent jamais entrer dans ce dépôt
+.env
+.env.*
+*.pem
+*.key
+credentials*
+*secret*
