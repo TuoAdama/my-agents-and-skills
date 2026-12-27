@@ -2,7 +2,7 @@
 
 Dépôt personnel qui centralise mes **skills** (savoir-faire réutilisables, un dossier par skill avec un `SKILL.md`) et, à terme, mes **agents** (rôles qui combinent plusieurs skills), afin de les réutiliser dans presque toutes mes applications et dans [Hermes Agent](https://agentskills.io) (format compatible [agentskills.io](https://agentskills.io)).
 
-> **Dépôt public.** Ce dépôt contient mes méthodes de travail sous forme de skills et d'agents réutilisables. Aucune licence n'est accordée pour l'instant : le contenu est consultable publiquement, mais sa réutilisation par des tiers n'est pas autorisée par défaut.
+> **Dépôt public, sous licence MIT.** Ce dépôt contient mes méthodes de travail sous forme de skills et d'agents réutilisables ; voir le fichier `LICENSE` pour les conditions de réutilisation.
 
 ## Objectif
 
@@ -15,6 +15,7 @@ Dépôt personnel qui centralise mes **skills** (savoir-faire réutilisables, un
 ```
 my-agents-and-skills/
 ├── README.md                  # ce fichier
+├── LICENSE                    # licence MIT
 ├── skills/
 │   └── product/               # catégorie « produit »
 │       ├── product-audit/SKILL.md
